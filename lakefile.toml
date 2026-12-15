@@ -1,0 +1,10 @@
+name = "Step3Baer"
+version = "1.0.0"
+defaultTargets = ["Step3Baer"]
+
+[leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "Step3Baer"
+roots = ["Step3Baer"]

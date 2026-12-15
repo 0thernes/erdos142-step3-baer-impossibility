@@ -1,0 +1,41 @@
+=== MULTI-KERNEL VERIFICATION RECEIPT: Step3Baer ===
+Package: L:\Erdos 142\04_Research_Campaigns\10_HighStrangeness_Frontier\01_step3_baer_impossibility
+Toolchain: Lean 4.35.0 (C:\Users\Alexa\.elan\toolchains\leanprover--lean4---v4.35.0\bin)
+[PASS] VerifyAxioms (-DwarningAsError=true): exit=0 (2.26s)
+'Step3Baer.mul_assoc' depends on axioms: [propext, Quot.sound]
+'Step3Baer.nilpotency_class_le_3' depends on axioms: [propext, Quot.sound]
+'Step3Baer.nilpotency_class_gt_2' depends on axioms: [propext, Quot.sound]
+'Step3Baer.gpow_exp' depends on axioms: [propext, Quot.sound]
+'Step3Baer.sqRoot_sq' depends on axioms: [propext, Quot.sound]
+'Step3Baer.sq_inj' depends on axioms: [propext, Quot.sound]
+'Step3Baer.isRight3AP_iff_mid' depends on axioms: [propext, Quot.sound]
+'Step3Baer.exact_128_obstruction' depends on axioms: [propext, Quot.sound]
+'Step3Baer.mid_not_left_self_distrib' depends on axioms: [propext, Quot.sound]
+'Step3Baer.class2_mid_sq_law' does not depend on any axioms
+'Step3Baer.class2_left_self_distrib' depends on axioms: [propext]
+'Step3Baer.no_right3AP_bijection_to_class2' depends on axioms: [propext, Quot.sound]
+'Step3Baer.no_right3AP_bijection_to_abelian' depends on axioms: [propext, Quot.sound]
+'Step3Baer.step3_baer_sharp_boundary' depends on axioms: [propext, Quot.sound]
+'Step3Baer.nonvacuity_p5' depends on axioms: [propext, Quot.sound]
+'Step3Baer.nonvacuity_p7' depends on axioms: [propext, Quot.sound]
+'Step3Baer.no_right3AP_bijection_Gm_to_Z4' depends on axioms: [propext, Quot.sound]
+'Step3Baer.abelianZ4_left_self_distrib' depends on axioms: [propext, Quot.sound]
+'Step3Baer.UT4F2.mul_assoc' depends on axioms: [propext, Quot.sound]
+'Step3Baer.UT4F2.nilpotency_class_gt_2' depends on axioms: [propext]
+'Step3Baer.UT4F2.nilpotency_class_le_3' does not depend on any axioms
+'Step3Baer.UT4F2.ut4_order_spectrum' depends on axioms: [propext]
+'Step3Baer.UT4F2.ut4_alpha3_ge_20' depends on axioms: [propext]
+'Step3Baer.UT4F2.ut4_alpha4_ge_34' depends on axioms: [propext]
+[PASS] Palomar lean/Solution.lean (-DwarningAsError=true): exit=0 (1.58s)
+[SKIPPED-ALREADY-PASSED] leanchecker --fresh Step3Baer (verified in prior run)
+[PASS] leanexport (12,071,192 B in 2.20s) -> nanoda_bin 0.4.19 (Rust kernel, permitted=['propext', 'Quot.sound']): exit=0 (12.17s)
+       nanoda output: Checked 2219 declarations with no typechecker errors, 1 pretty printer errors: [
+    "Unable to print axioms",
+]
+[PASS] Live negative tamper test: REJECTED as expected (exit=1, 1.48s): _tamper_audit_tmp.lean:6:2: error: Tactic `decide` proved that the proposition
+[PASS] Independent Oracle + drat-trim (scripts/verify_ut4f2_oracle.py):
+       - G(m) exact 128*(q.a - p.a) == 1 (mod m) for all odd m in [3..31]
+       - G(5) (|G|=625) exhaustive exponent 5 & 3-point midpoint closure = 125
+       - UT_4(F_2) group axioms, exact class 3, order spectrum {1: 1, 2: 27, 4: 36}
+       - k=3 (#AP=1152) SAT witness size=20 (0.06s) + UNSAT at 21 (WLOG 0 in S) CaDiCaL (0.66s, ASCII DRAT=2,597,797 B) + drat-trim s VERIFIED (0.59s)
+       - k=4 (#AP=288) SAT witness size=34 (0.04s) + UNSAT at 35 (WLOG 0 in S) CaDiCaL (1.36s, ASCII DRAT=7,038,521 B) + drat-trim s VERIFIED (1.37s)

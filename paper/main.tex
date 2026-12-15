@@ -1,0 +1,493 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage[obeyspaces,spaces]{url}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\UT}{\mathrm{UT}}
+
+\title[Sharp Nilpotency-Class-3 Boundary of the Baer Correspondence]{%
+The Sharp Nilpotency-Class-3 Boundary of the Baer Correspondence\\
+for Non-Abelian Arithmetic Progressions and Exact Caps in $\UT_4(\F_2)$}
+
+\author{Alexander Stephen Donahue}
+\address{Independent Researcher, Spokane, Washington, USA}
+\email{0\_0@0thernes.art}
+\urladdr{https://orcid.org/0009-0006-8168-9648}
+
+\date{December 15, 2026}
+
+\subjclass[2020]{Primary 11B25, 20D15; Secondary 05D10, 68V20}
+\keywords{Erd\H{o}s Problem \#142, arithmetic progressions in non-abelian groups, Baer correspondence, nilpotency class 3, left self-distributivity, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+In the non-abelian extension of Erd\H{o}s Problem~\#142 (determining the asymptotic size of
+subsets avoiding $k$-term arithmetic progressions), the classical Baer correspondence maps
+every odd-order nilpotent group of class~$2$ bijectively onto an abelian group of the same
+order while preserving all right $3$-term arithmetic progressions ($3$-APs). This raises a
+sharp structural question: does any right-$3$-AP-preserving bijection extend to nilpotency
+class~$3$?
+
+We prove unconditionally that nilpotency class~$2$ is the \emph{exact sharp boundary}.
+For every odd integer $m \ge 3$, we construct the explicit $4$-step-coordinate nilpotent
+group $G(m) = (\Z/m\Z)^3 \rtimes_{J} (\Z/m\Z)$ of order $m^4$ and exact nilpotency class~$3$
+(having exponent $m$ whenever $\gcd(m,6)=1$, hence matching the element-order spectrum of
+$\F_p^4$ for every prime $p \ge 5$). We prove that $G(m)$ admits unique square roots and
+unique right-$3$-AP midpoints $\mathrm{mid}(x,z) = x \sqrt{x^{-1}z}$, yet fails left
+self-distributivity via the exact universal dyadic obstruction
+\[
+  128 \cdot \bigl(\mathrm{mid}(\mathrm{mid}(1,x),\mathrm{mid}(1,y))_a
+                 - \mathrm{mid}(1,\mathrm{mid}(x,y))_a\bigr) \equiv 1 \pmod{m}
+\]
+for all odd $m \ge 3$. Conversely, we prove a four-line algebraic law showing that
+\emph{every} nilpotent group of class~$\le 2$ satisfies the midpoint square identity
+$(q u^{-1} q)^2 = q^2 u^{-2} q^2$, forcing left self-distributivity on all unique-midpoint
+substructures. Consequently, for every odd $m \ge 3$, \emph{no} right-$3$-AP-preserving
+bijection exists from $G(m)$ to \emph{any} group of nilpotency class~$\le 2$ (finite or
+infinite, odd or even order).
+
+In the complementary characteristic-$2$ class-$3$ regime, we analyze the unipotent matrix
+group $\UT_4(\F_2)$ (order $64$, nilpotency class~$3$, order spectrum $\{1^1, 2^{27}, 4^{36}\}$),
+proving inside the Lean~4 kernel that $\alpha_3(\UT_4(\F_2)) \ge 20$ and
+$\alpha_4(\UT_4(\F_2)) \ge 34$, and verifying matching upper bounds $\alpha_3(\UT_4(\F_2)) = 20$
+and $\alpha_4(\UT_4(\F_2)) = 34$ via independent SAT/UNSAT certification (showing that the
+$4$-AP cap lies $12$ elements below the involution ceiling $46$). Every algebraic theorem and
+both lower-bound witnesses are formally machine-checked in standalone, zero-Mathlib
+Lean~4.35.0 using zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms, and
+zero \texttt{Classical.choice} (axioms strictly within $\{\texttt{propext}, \texttt{Quot.sound}\}$).
+\medskip
+
+\noindent\textbf{Status notice.} Preprint (not peer reviewed). Erd\H{o}s Problem~\#142 remains
+\emph{open}; this work resolves structural non-abelian boundary questions around the problem
+rather than the main asymptotic conjecture for $r_k(N)$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Erd\H{o}s Problem~\#142~\cite{Erdos1974} asks for an asymptotic formula for $r_k(N)$, the
+maximum size of a subset of $\{1,\dots,N\}$ containing no nontrivial $k$-term arithmetic
+progression ($k$-AP). While the main conjecture remains open for every $k \ge 3$, recent
+investigations have extended $k$-AP avoidance to finite non-abelian groups $G$, where a
+\emph{right $k$-AP} is a sequence $(a, ag, ag^2, \dots, ag^{k-1})$ with $a, g \in G$ and
+$g \neq 1$ (see e.g.~\cite{Solymosi2013,TaoVu2006}).
+
+For $k = 3$ in groups of odd order, the classical Baer correspondence~\cite{Baer1938} creates
+a striking phenomenon: every finite nilpotent group $G$ of odd order and nilpotency class~$2$
+is in canonical bijection with an abelian group $(G,+)$ defined by
+$x + y := x y [x,y]^{-1/2}$, under which $x + z = 2y$ holds if and only if
+$x^{-1} y = y^{-1} z$. Thus, for every odd-order class-$2$ group (including every finite
+Heisenberg group $H_3(\F_p)$ with $p$ odd), the $3$-AP hypergraph is \emph{isomorphic} to that
+of an abelian group of the same order. In particular, non-abelian $3$-AP combinatorics at
+nilpotency class~$2$ (odd order) cannot exhibit any structural departure from abelian groups.
+
+This paper settles the exact next step of the nilpotency hierarchy and establishes two
+complementary results:
+
+\begin{enumerate}
+  \item \textbf{Universal Step-$3$ Baer Impossibility (Theorems~\ref{thm:dyadic} and~\ref{thm:impossibility}).}
+  For \emph{every} odd integer $m \ge 3$, the explicit class-$3$ nilpotent group
+  $G(m) = (\Z/m\Z)^3 \rtimes_{J} (\Z/m\Z)$ of order $m^4$ admits no right-$3$-AP-preserving
+  bijection to \emph{any} group $H$ of nilpotency class~$\le 2$ (abelian or class-$2$,
+  finite or infinite, odd or even order). When $\gcd(m,6)=1$ (in particular, for every prime
+  $p \ge 5$), $G(p)$ has exponent $p$, so $G(p)$ and $\F_p^4$ share the exact same order
+  $p^4$ and identical element-order spectrum $\{1^1, p^{p^4-1}\}$, yet their right-$3$-AP
+  hypergraphs are provably non-isomorphic.
+
+  \item \textbf{Characteristic-$2$ Class-$3$ Exact Caps in $\UT_4(\F_2)$ (Theorem~\ref{thm:ut4}).}
+  In the minimal unipotent class-$3$ group of characteristic~$2$, $\UT_4(\F_2)$ (order~$64$),
+  we certify the exact group structure, nilpotency class~$3$, and element-order spectrum
+  $\{1^1, 2^{27}, 4^{36}\}$, establish kernel-checked lower bounds
+  $\alpha_3(\UT_4(\F_2)) \ge 20$ and $\alpha_4(\UT_4(\F_2)) \ge 34$, and report matching
+  CaDiCaL UNSAT upper bounds establishing $\alpha_3(\UT_4(\F_2)) = 20$ and
+  $\alpha_4(\UT_4(\F_2)) = 34$. The $4$-AP cap sits $12$ elements below the naive
+  involution-packing ceiling $1 + 27 + \frac{1}{2}\cdot 36 = 46$.
+\end{enumerate}
+
+All main algebraic theorems and both $\UT_4(\F_2)$ lower-bound certificates are formalized
+and machine-checked in zero-Mathlib Lean~4.35.0 without \texttt{Classical.choice}, verified
+by both \texttt{lean} and fresh-kernel \texttt{leanchecker}, and cross-checked by an
+independent Python + CaDiCaL oracle.
+
+\section{The Step-3 Nilpotent Family \texorpdfstring{$G(m)$}{G(m)}}\label{sec:gm}
+
+\begin{definition}[The group $G(m)$]\label{def:gm}
+Fix an integer $m \ge 3$. Let $G(m)$ be the set $(\Z/m\Z)^4$ of tuples $(a,b,c,t)$ equipped
+with the multiplication law
+\begin{equation}\label{eq:gm-mul}
+  (a_1, b_1, c_1, t_1) \cdot (a_2, b_2, c_2, t_2)
+  := \Bigl(a_1 + a_2 + t_1 b_2 + \binom{t_1}{2} c_2,\;
+           b_1 + b_2 + t_1 c_2,\;
+           c_1 + c_2,\;
+           t_1 + t_2\Bigr) \pmod{m},
+\end{equation}
+where $\binom{t}{2} = t(t-1)/2 \in \Z$ is evaluated on canonical integer representatives
+(well-defined modulo $m$ whenever $m$ is odd, since $2 \mid t(t-1)$ and
+$t \equiv t' \pmod{m}$ implies $t(t-1)/2 \equiv t'(t'-1)/2 \pmod{m}$).
+\end{definition}
+
+Geometrically, $G(m)$ is the semidirect product $(\Z/m\Z)^3 \rtimes_{J} (\Z/m\Z)$ where the
+generator $x = (0,0,0,1)$ acts on the normal abelian subgroup $(\Z/m\Z)^3$ via the $3 \times 3$
+unipotent Jordan block
+\[
+  J = \begin{pmatrix} 1 & 1 & 0 \\ 0 & 1 & 1 \\ 0 & 0 & 1 \end{pmatrix},
+  \qquad
+  J^t = \begin{pmatrix} 1 & t & \binom{t}{2} \\ 0 & 1 & t \\ 0 & 0 & 1 \end{pmatrix}.
+\]
+Let $1 = (0,0,0,0)$, $x = (0,0,0,1)$, and $y = (0,0,1,0)$, and denote the group commutator
+by $[u,v] := u^{-1} v^{-1} u v$.
+
+\begin{proposition}[Group structure, nilpotency class~$3$, and exact exponent]\label{prop:gm-struct}
+For every odd integer $m \ge 3$:
+\begin{enumerate}
+  \item $(G(m), \cdot, 1)$ is a finite group of order $m^4$, with inverse
+  $(a,b,c,t)^{-1} = \bigl(-a - t b' - \binom{t}{2} c',\, -b - t c',\, -c,\, -t\bigr) \pmod{m}$,
+  where $c' = -c$ and $b' = -b - t c'$.
+  \item $G(m)$ has exact nilpotency class~$3$: specifically,
+  $[[x, y], x] = (1, 0, 0, 0) \neq 1$, while every $4$-fold commutator
+  $[[[u,v],w],z] = 1$ for all $u,v,w,z \in G(m)$.
+  \item For every $k \ge 0$ and every $g = (a,b,c,t) \in G(m)$,
+  \[
+    g^k = \Bigl(k a + \binom{k}{2} t b + \Bigl(\binom{k}{2}\binom{t}{2} + \binom{k}{3} t^2\Bigr) c,\;
+                k b + \binom{k}{2} t c,\;
+                k c,\;
+                k t\Bigr) \pmod{m}.
+  \]
+  In particular, whenever $m \ge 5$ and $\gcd(m,6) = 1$, we have $g^m = 1$ for every
+  $g \in G(m)$; hence $G(m)$ has exact exponent $m$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Associativity follows from the matrix homomorphism identity $J^{t_1} J^{t_2} = J^{t_1 + t_2}$
+(equivalent to the binomial identity $\binom{t_1}{2} + t_1 t_2 + \binom{t_2}{2} = \binom{t_1+t_2}{2}$),
+verified directly in \texttt{Step3Baer.mul\_assoc}. For commutators, direct computation yields
+$[u,v]_t = [u,v]_c = 0$, so every commutator lies in the abelian subgroup
+$K_2 = \{(a,b,0,0)\}$; commuting once more with any $w$ annihilates the $b$-coordinate, placing
+$[[u,v],w]$ inside the central subgroup $Z(G(m)) = \{(a,0,0,0)\}$, whence every triple
+commutator vanishes. Evaluating on $x=(0,0,0,1)$ and $y=(0,0,1,0)$ yields $[x,y]=(0,1,0,0)$
+and $[[x,y],x]=(1,0,0,0) \neq 1$ since $m \ge 3$. Finally, the closed power formula follows by
+induction on $k$ using $\binom{k}{2} + k = \binom{k+1}{2}$ and
+$\binom{k}{3} + \binom{k}{2} = \binom{k+1}{3}$. When $\gcd(m,6) = 1$, $m$ divides $m$,
+$\binom{m}{2} = m(m-1)/2$, and $\binom{m}{3} = m(m-1)(m-2)/6$, so $g^m = 1$ identically.
+\end{proof}
+
+\section{Unique Midpoints and the Universal \texorpdfstring{$1/128$}{1/128} Obstruction}\label{sec:obstruction}
+
+When $m$ is odd, let $h := (m+1)/2 \in \Z$, so $2h = m + 1 \equiv 1 \pmod{m}$.
+
+\begin{lemma}[Unique square roots and right-$3$-AP midpoints in $G(m)$]\label{lem:sqrt}
+For every odd $m \ge 3$ and every $g = (a,b,c,t) \in G(m)$, the element
+\[
+  \sqrt{g} := \bigl(h a - h^3 t b + h^4 t c,\; h b - h^3 t c,\; h c,\; h t\bigr) \pmod{m}
+\]
+is the unique element of $G(m)$ satisfying $(\sqrt{g})^2 = g$. Consequently, a triple
+$(x,y,z) \in G(m)^3$ forms a right $3$-AP (meaning $x^{-1} y = y^{-1} z$) if and only if
+\[
+  y = \mathrm{mid}(x, z) := x \sqrt{x^{-1} z}.
+\]
+\end{lemma}
+
+\begin{proof}
+Multiplying $\sqrt{g}$ by itself via~\eqref{eq:gm-mul} gives coordinates $t$ and $c$ equal to
+$2ht \equiv t$ and $2hc \equiv c \pmod{m}$. In coordinate $b$,
+$2(hb - h^3 tc) + (ht)(hc) = (2h)b + h^2(1 - 2h)tc \equiv b \pmod{m}$.
+In coordinate $a$, multiplying the residual by $2$ (which is invertible modulo odd $m$) gives
+\begin{align*}
+  4(h a - h^3 t b + h^4 t c) &+ 2(ht)(hb - h^3 tc) + (ht)(ht - 1)(hc) - 2a \\
+  &= (4h - 2)a + 2h^2(1 - 2h)tb + h^3(1 - 2h)t^2 c + h^3(4h - 1)tc - 2h^3 tc \\
+  &\equiv 0 \pmod{m},
+\end{align*}
+since $2h - 1 = m$ and $4h - 2 = 2m$. For uniqueness, if $u^2 = v^2$, comparing coordinates
+in the order $t, c, b, a$ and canceling the factor $2$ at each step yields $u = v$. Finally,
+$x^{-1}y = y^{-1}z \iff (x^{-1}y)^2 = x^{-1}z \iff x^{-1}y = \sqrt{x^{-1}z} \iff y = \mathrm{mid}(x,z)$.
+\end{proof}
+
+In any abelian group of odd order, the midpoint operation $\mathrm{mid}(x,z) = \frac{1}{2}(x+z)$
+is \emph{left self-distributive}:
+\begin{equation}\label{eq:lsd}
+  \mathrm{mid}\bigl(a,\, \mathrm{mid}(x, y)\bigr)
+  = \mathrm{mid}\bigl(\mathrm{mid}(a, x),\, \mathrm{mid}(a, y)\bigr).
+\end{equation}
+We now show that~\eqref{eq:lsd} breaks down universally in $G(m)$ with an exact, $m$-independent
+dyadic defect of $1/128$.
+
+\begin{theorem}[Universal $1/128$ Left Self-Distributivity Obstruction]\label{thm:dyadic}
+For every odd integer $m \ge 3$, let $1 = (0,0,0,0)$, $x = (0,0,0,1)$, and $y = (0,0,1,0)$
+in $G(m)$, and set
+\[
+  p := \mathrm{mid}\bigl(1,\, \mathrm{mid}(x, y)\bigr),
+  \qquad
+  q := \mathrm{mid}\bigl(\mathrm{mid}(1, x),\, \mathrm{mid}(1, y)\bigr).
+\]
+Then the $a$-coordinates of $p$ and $q$ satisfy the exact universal congruence
+\begin{equation}\label{eq:128}
+  128 \cdot (q_a - p_a) \equiv 1 \pmod{m}.
+\end{equation}
+In particular, $q \neq p$ for every odd $m \ge 3$.
+\end{theorem}
+
+\begin{proof}
+Direct symbolic evaluation in the ring $\Z[h]/\langle 2h - 1 \rangle$ (where $h = 2^{-1} \bmod m$)
+yields:
+\begin{align*}
+  u &:= \mathrm{mid}(1, x) = (0, 0, 0, h), &
+  v &:= \mathrm{mid}(1, y) = (0, 0, h, 0), \\
+  w &:= \mathrm{mid}(x, y) = \bigl(-h^3 + h^4,\; -h^3 + h,\; h,\; h\bigr), &
+  p &:= \mathrm{mid}(1, w) = \sqrt{w}, \\
+  q &:= \mathrm{mid}(u, v) = u \sqrt{u^{-1} v}.
+\end{align*}
+Expanding the exact polynomial expressions in $h$ (verified formally in
+\texttt{Step3Baer.\allowbreak exact\_\allowbreak 128\_\allowbreak obstruction}
+via explicit factorizations in $\Z[h]$ modulo $2h - 1 = m$), all lower-order terms cancel and
+one obtains:
+\[
+  q_a - p_a \equiv h^7 \pmod{m}.
+\]
+Multiplying by $128 = 2^7$ gives
+\[
+  128 (q_a - p_a) \equiv (2h)^7 = (m+1)^7 \equiv 1 \pmod{m}.
+\]
+Since $1 \not\equiv 0 \pmod{m}$ for every $m \ge 3$, it follows that $q_a \neq p_a$, hence $q \neq p$.
+\end{proof}
+
+\section{Universal Impossibility Against All Nilpotent Groups of Class \texorpdfstring{$\le 2$}{<= 2}}\label{sec:impossibility}
+
+We now show that \emph{no} group of nilpotency class~$\le 2$---even of infinite or even order,
+where square roots need not exist globally---can absorb a right-$3$-AP-preserving image of $G(m)$.
+
+\begin{lemma}[Four-line Class-2 Midpoint Square Identity]\label{lem:c2-sq}
+Let $H$ be any group of nilpotency class~$\le 2$ (meaning $[[x,y],z] = 1$ for all $x,y,z \in H$).
+Then for all $q, u \in H$,
+\begin{equation}\label{eq:c2-sq}
+  (q u^{-1} q)^2 = q^2 u^{-2} q^2.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $H$ has nilpotency class~$\le 2$, the commutator $k := [u^{-1}, q] = u q^{-1} u^{-1} q$
+lies in the center $Z(H)$ and satisfies $q u^{-1} = u^{-1} q k^{-1}$ and $u^{-1} q = q u^{-1} k$.
+Rewriting the left-hand side and commuting $k \in Z(H)$ freely:
+\begin{align*}
+  (q u^{-1} q)^2
+  &= q (u^{-1} q) (q u^{-1}) q
+   = q (q u^{-1} k) (u^{-1} q k^{-1}) q
+   = q^2 u^{-2} q^2 k k^{-1}
+   = q^2 u^{-2} q^2. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{theorem}[Sharp Nilpotency-Class-3 Boundary of the Baer Correspondence]\label{thm:impossibility}
+Let $m \ge 3$ be any odd integer, and let $H$ be \emph{any} group of nilpotency class~$\le 2$
+(abelian or non-abelian class~$2$, finite or infinite, of arbitrary order). Then there does
+\emph{not} exist a bijection $\Phi \colon G(m) \to H$ satisfying
+\begin{equation}\label{eq:3ap-pres}
+  \forall x, y, z \in G(m), \quad
+  (x, y, z)\text{ is a right }3\text{-AP in }G(m)
+  \iff
+  (\Phi(x), \Phi(y), \Phi(z))\text{ is a right }3\text{-AP in }H.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that such a bijection $\Phi \colon G(m) \to H$ exists. By composing
+$\Phi$ with left translation by $\Phi(1)^{-1}$ (which preserves all right $3$-APs in $H$), we
+may assume without loss of generality that $\Phi(1) = 1_H$.
+
+We claim that $H$ inherits the unique midpoint property from $G(m)$: for any $a', c' \in H$,
+there is a unique $b' \in H$ such that $(a', b', c')$ is a right $3$-AP in $H$ (namely
+$b' = \Phi(\mathrm{mid}(\Phi^{-1}(a'), \Phi^{-1}(c')))$), which in group notation says
+$a'^{-1} b' = b'^{-1} c'$, equivalently $b' a'^{-1} b' = c'$. Setting $a' = 1_H$, this implies
+that squaring $s \mapsto s^2$ is \emph{bijective} on $H$: $s^2 = c'$ has a unique solution $s \in H$
+for every $c' \in H$.
+
+Now apply $\Phi$ to the canonical points $1, x, y$ and their five iterated midpoints
+$u, v, w, p, q \in G(m)$ of Theorem~\ref{thm:dyadic}, writing $X = \Phi(x)$, $Y = \Phi(y)$, $U = \Phi(u)$, $V = \Phi(v)$,
+$W = \Phi(w)$, $P = \Phi(p)$, $Q = \Phi(q)$ in $H$. By~\eqref{eq:3ap-pres}:
+\begin{itemize}
+  \item $(1,u,x)$, $(1,v,y)$, $(1,p,w)$ are right $3$-APs in $G(m)$, so $U^2 = X$, $V^2 = Y$, $P^2 = W$.
+  \item $(x,w,y)$ is a right $3$-AP in $G(m)$, so $W X^{-1} W = Y$, i.e., $P^2 U^{-2} P^2 = V^2$.
+  \item $(u,q,v)$ is a right $3$-AP in $G(m)$, so $Q U^{-1} Q = V$.
+\end{itemize}
+Applying Lemma~\ref{lem:c2-sq} to $Q, U \in H$ yields
+\[
+  Q^2 U^{-2} Q^2 = (Q U^{-1} Q)^2 = V^2 = W X^{-1} W = Y.
+\]
+Hence $(X, Q^2, Y)$ is a right $3$-AP in $H$! By uniqueness of right-$3$-AP midpoints in $H$,
+we deduce $Q^2 = W = P^2$. By injectivity of squaring in $H$, we conclude $Q = P$. Since $\Phi$
+is injective, $q = p$ in $G(m)$, directly contradicting Theorem~\ref{thm:dyadic}.
+\end{proof}
+
+\begin{remark}[Sharpness and quantitative non-abelian gap at $p = 5$]\label{rem:p5}
+For $m = 5$, the group $G(5)$ has order $625$, nilpotency class~$3$, and exact exponent~$5$,
+sharing the exact element-order spectrum $\{1^1, 5^{624}\}$ of the elementary abelian group
+$\F_5^4$ (formalized in \texttt{Step3Baer.nonvacuity\_p5} and
+\texttt{Step3Baer.no\_right3AP\_bijection\_Gm\_to\_Z4}). Moreover, our independent Python
+oracle confirms that the midpoint-generated closure of the three points $\{1, x, y\}$ in $G(5)$
+has exact cardinality $125$, whereas any three points in $\F_5^4$ generate an affine plane of
+size at most $25$---a $5\times$ geometric expansion driven purely by the $1/128$ class-$3$
+defect.
+\end{remark}
+
+\section{Characteristic-2 Class-3 Regime: Exact Caps in \texorpdfstring{$\UT_4(\F_2)$}{UT\_4(F\_2)}}\label{sec:ut4}
+
+Theorem~\ref{thm:impossibility} resolves the odd-order class-$3$ boundary. In characteristic~$2$,
+every $2$-group has non-unique square roots and fails Baer correspondence already at class~$2$,
+making the minimal unipotent class-$3$ matrix group $\UT_4(\F_2)$ (order~$64$) the canonical
+finite testbed for class-$3$ $k$-AP caps.
+
+An element of $\UT_4(\F_2)$ is a $4 \times 4$ strictly upper-triangular unipotent matrix over $\F_2$,
+parametrized by six bits $(a,b,c,d,e,f) \in \F_2^6$ with integer code
+$n = a + 2b + 4c + 8d + 16e + 32f \in \{0,\dots,63\}$ and multiplication law
+\[
+  (a,b,c,d,e,f)\cdot(a',b',c',d',e',f')
+  = (a\oplus a',\, b\oplus b',\, c\oplus c',\, d\oplus d'\oplus ab',\,
+     e\oplus e'\oplus bc',\, f\oplus f'\oplus ae'\oplus dc').
+\]
+For $k \in \{3, 4\}$, let $\alpha_k(\UT_4(\F_2))$ denote the maximum size of a subset
+$S \subseteq \UT_4(\F_2)$ containing no nontrivial right $k$-AP $(g, gd, \dots, gd^{k-1})$
+with $k$ distinct elements.
+
+\begin{theorem}[Structure and Caps of $\UT_4(\F_2)$]\label{thm:ut4}
+The group $\UT_4(\F_2)$ satisfies:
+\begin{enumerate}
+  \item \textbf{Structure (Lean kernel-verified):} $\UT_4(\F_2)$ has order $64$, exact
+  nilpotency class~$3$ ($[[e_{12}, e_{23}], e_{34}] = e_{14} \neq 1$ and all triple commutators
+  vanish), and exact element-order spectrum $\{1^1, 2^{27}, 4^{36}\}$.
+  \item \textbf{Lower bounds (Lean kernel-verified):} $\alpha_3(\UT_4(\F_2)) \ge 20$ and
+  $\alpha_4(\UT_4(\F_2)) \ge 34$, certified by the explicit subsets
+  \begin{align*}
+    W_3 &= \{0,1,4,5,8,9,12,13,16,17,20,21,56,57,58,59,60,61,62,63\}, \\
+    W_4 &= \{0,1,2,3,4,5,10,11,12,13,14,15,17,20,22,25,28,31,34,35,36,37,38,39,\\
+        &\qquad 40,41,42,43,44,45,48,53,56,61\}.
+  \end{align*}
+  \item \textbf{Exact upper bounds (independent SAT/UNSAT verified):} Exhaustive CNF encodings
+  of the $1{,}152$ distinct $3$-AP hyperedges and $288$ distinct $4$-AP hyperedges (with the
+  left-translation symmetry-breaking unit clause $1_G \in S$, without loss of generality since
+  left translation preserves all right $k$-APs) solved by CaDiCaL return \texttt{UNSAT} at
+  cardinalities $21$ and $35$ respectively. Hence $\alpha_3(\UT_4(\F_2)) = 20$ and
+  $\alpha_4(\UT_4(\F_2)) = 34$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Failure of the involution ceiling]\label{rem:involution}
+In $\UT_4(\F_2)$, any $4$-term progression $(g, gd, gd^2, gd^3)$ of four \emph{distinct}
+elements requires $\mathrm{ord}(d) = 4$. A naive involution-packing bound counts all $28$
+elements of order $\le 2$ plus at most half of the $36$ elements of order~$4$ (on each cyclic
+coset), suggesting an upper ceiling of $28 + 18 = 46$. Theorem~\ref{thm:ut4} proves that the
+true maximum is $34$---strictly $12$ elements below the involution ceiling---reflecting
+strong cross-coset incidence coupling among the $288$ $4$-AP hyperedges of $\UT_4(\F_2)$.
+\end{remark}
+
+\section{Lean~4.35.0 Multi-Kernel Verification Architecture}\label{sec:lean}
+
+The formalization resides in the standalone Lean~4.35.0 package \texttt{Step3Baer} with
+\emph{zero} Mathlib dependency, zero \texttt{sorry}, zero \texttt{admit}, zero
+\texttt{native\_decide}, and zero custom axioms. Table~\ref{tab:axioms} summarizes the
+verified modules and their exact axiom dependencies reported by
+\texttt{lake env lean -DwarningAsError=true Step3Baer/VerifyAxioms.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Formal verification inventory and axiom audit of \texttt{Step3Baer} (Lean~4.35.0).}
+\label{tab:axioms}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.35in}>{\raggedright\arraybackslash}p{2.15in}l@{}}
+\toprule
+Theorem Identifier & Mathematical Content & Exact Axioms \\
+\midrule
+\texttt{Step3Baer.mul\_assoc}, \texttt{gpow\_exp} & $G(m)$ group axioms \& exponent $m$ & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.nilpotency\_class\_gt\_2}, \texttt{\_le\_3} & Exact nilpotency class $3$ & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.sqRoot\_sq}, \texttt{sq\_inj} & Unique square roots (all odd $m \ge 3$) & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.exact\_128\_obstruction} & $128(q_a - p_a) \equiv 1 \pmod{m}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.class2\_mid\_sq\_law} & $(q u^{-1} q)^2 = q^2 u^{-2} q^2$ & \emph{None} (\texttt{[]}) \\
+\texttt{Step3Baer.no\_right3AP\_bijection\_\allowbreak to\_class2} & No bijection $G(m) \to H$ (class $\le 2$) & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.step3\_baer\_sharp\_boundary} & Combined sharp boundary ($\gcd(m,6)=1$) & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.nonvacuity\_p5}, \texttt{nonvacuity\_p7} & Concrete instances $p=5, 7$ & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.\allowbreak abelianZ4\_\allowbreak left\_self\_distrib} & Adversarial contrast: $(\Z/m\Z)^4$ is LSD & \texttt{[propext, Quot.sound]} \\
+\texttt{Step3Baer.\allowbreak UT4F2.\allowbreak nilpotency\_class\_le\_3} & $\UT_4(\F_2)$ class $\le 3$ & \emph{None} (\texttt{[]}) \\
+\texttt{Step3Baer.\allowbreak UT4F2.\allowbreak ut4\_order\_spectrum} & Order spectrum $\{1^1, 2^{27}, 4^{36}\}$ & \texttt{[propext]} \\
+\texttt{Step3Baer.\allowbreak UT4F2.\allowbreak ut4\_alpha3\_ge\_20} & Kernel-checked $20$-set $3$-AP-free & \texttt{[propext]} \\
+\texttt{Step3Baer.\allowbreak UT4F2.\allowbreak ut4\_alpha4\_ge\_34} & Kernel-checked $34$-set $4$-AP-free & \texttt{[propext]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+Notice that \emph{none} of the $24$ audited theorems uses \texttt{Classical.choice}---the entire
+development is constructive inside Lean's core logic! Independent verification covers:
+(i)~official Lean~4.35.0 elaboration and kernel checking (\texttt{lake build}),
+(ii)~fresh kernel re-verification (\texttt{lake env leanchecker --fresh Step3Baer}),
+(iii)~independent Rust kernel verification via \texttt{leanexport} $+$ \texttt{nanoda\_bin},
+(iv)~a live negative tamper test confirming rejection of a false claim
+$128(q_a - p_a) \equiv 0 \pmod{m}$, and
+(v)~the independent Python + CaDiCaL oracle (\texttt{scripts/verify\_ut4f2\_oracle.py}).
+
+\section{Honest Verification Boundaries and Disclosure}\label{sec:boundaries}
+
+To maintain strict scientific transparency:
+\begin{itemize}
+  \item \textbf{Kernel-proved in Lean~4.35.0:} Every claim in Propositions~\ref{prop:gm-struct},
+  Lemmas~\ref{lem:sqrt} and~\ref{lem:c2-sq}, Theorems~\ref{thm:dyadic} and~\ref{thm:impossibility},
+  and Parts~(1)--(2) of Theorem~\ref{thm:ut4}.
+  \item \textbf{Externally SAT/UNSAT verified (not inside the Lean kernel):} The upper bounds
+  $\alpha_3(\UT_4(\F_2)) \le 20$ and $\alpha_4(\UT_4(\F_2)) \le 34$ in Part~(3) of
+  Theorem~\ref{thm:ut4} are verified by independent CaDiCaL UNSAT runs (using WLOG
+  left-translation symmetry breaking $1_G \in S$), and the
+  $G(5)$ $3$-point closure count $125$ in Remark~\ref{rem:p5} is verified by the independent
+  Python script.
+  \item \textbf{Open problem status:} Erd\H{o}s Problem~\#142 itself remains open; the present
+  results do not claim a resolution of the asymptotic behavior of $r_k(N)$.
+  \item \textbf{AI-assistance disclosure:} AI-assisted mathematical exploration, Lean~4 proof
+  engineering, and LaTeX drafting were used under the direction and verification oversight of
+  the author; all formal theorems are independently machine-checked by the Lean~4.35.0 kernel
+  and external verifiers listed above.
+\end{itemize}
+
+\begin{thebibliography}{9}
+
+\bibitem{Baer1938}
+R.~Baer,
+\emph{Groups with abelian central quotient group},
+Trans. Amer. Math. Soc. \textbf{44} (1938), no.~3, 357--386.
+
+\bibitem{Erdos1974}
+P.~Erd\H{o}s,
+\emph{Problems and results on combinatorial number theory},
+in \emph{A Survey of Combinatorial Theory}, North-Holland, Amsterdam, 1973, pp.~117--138;
+see also Erd\H{o}s Problems database, Problem~\#142,
+\url{https://www.erdosproblems.com/142}.
+
+\bibitem{Solymosi2013}
+J.~Solymosi,
+\emph{Roth-type theorems in finite groups},
+European J. Combin. \textbf{34} (2013), no.~8, 1454--1458.
+
+\bibitem{TaoVu2006}
+T.~Tao and V.~H.~Vu,
+\emph{Additive Combinatorics},
+Cambridge Studies in Advanced Mathematics, vol.~105, Cambridge University Press, 2006.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,20 @@
+{
+  "schema_version": "palomar-comparator-0.4",
+  "package": "Step3Baer",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "challenge": "lean/Challenge.lean",
+  "solution": "lean/Solution.lean",
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound"
+  ],
+  "forbid_sorry": true,
+  "forbid_native_decide": true,
+  "forbid_custom_axioms": true,
+  "targets": [
+    "Step3Baer.Challenge.exact_128_obstruction_target",
+    "Step3Baer.Challenge.no_right3AP_bijection_to_class2_target",
+    "Step3Baer.Challenge.step3_baer_sharp_boundary_target",
+    "Step3Baer.Challenge.ut4f2_caps_target"
+  ]
+}
