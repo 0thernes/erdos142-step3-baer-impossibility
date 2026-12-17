@@ -2,7 +2,9 @@ cff-version: 1.2.0
 message: "If you use this formalization or preprint, please cite it as below."
 type: software
 title: "The Sharp Nilpotency-Class-3 Boundary of the Baer Correspondence for Non-Abelian Arithmetic Progressions and Exact Caps in UT_4(F_2)"
-version: "1.0.0"
+version: "1.0.1"
+commit: "24348b9c3ecd9f902d770b6e89b8a3a7bac0e1d8"
+doi: "10.5281/zenodo.25241442"
 date-released: "2026-12-15"
 authors:
   - family-names: "Donahue"
